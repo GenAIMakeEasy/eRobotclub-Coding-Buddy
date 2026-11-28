@@ -8,7 +8,7 @@ import asyncio
 import httpx
 import pytest
 
-from app.llm.ollama_client import ModelUnavailable
+from app.llm.base import ModelUnavailable
 from app.tts.elevenlabs_client import ElevenLabsTTS
 
 

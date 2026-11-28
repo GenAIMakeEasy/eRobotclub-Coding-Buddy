@@ -10,7 +10,7 @@ import json
 
 import pytest
 
-from app.llm.ollama_client import ChatResult, ModelUnavailable
+from app.llm.base import ChatResult, ModelUnavailable
 from app.llm.pipeline import (
     DEFAULT_BUILD_EXTRA,
     DEFAULT_SYSTEM_TEMPLATE,
@@ -997,8 +997,8 @@ def test_routing_considers_the_whole_conversation_not_just_the_latest_reply():
 def test_no_skills_argument_means_no_retrieval_and_no_injection():
     # Default behaviour when a caller doesn't opt in (skills=None) -- must
     # stay a pure no-op, not attempt any retrieval, so this module is free
-    # of network calls unless a caller deliberately wires a real store and
-    # embedder in (app/api/main.py's real /ask path does).
+    # of retrieval unless a caller deliberately passes in a skill library
+    # (the real /ask path in app/api/ask_service.py does).
     client = FakeClient(response_dict=VALID_BUILD_RESPONSE)
     run(run_pipeline(client, "build", "make my robot follow the line around corners"))
     assert "Relevant strategy pattern" not in client.last_call["system"]

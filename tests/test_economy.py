@@ -86,18 +86,18 @@ def test_answer_carries_the_skill_identity():
 
 def test_try_economy_answer_returns_none_when_nothing_matches():
     doc = make_doc()
-    result = run(try_economy_answer("make it beep three times", [doc], embedder=None))
+    result = run(try_economy_answer("make it beep three times", [doc]))
     assert result is None
 
 
 def test_try_economy_answer_returns_none_with_no_skills_at_all():
-    result = run(try_economy_answer("give code on line tracing", [], embedder=None))
+    result = run(try_economy_answer("give code on line tracing", []))
     assert result is None
 
 
 def test_try_economy_answer_matches_via_keyword_fallback():
     doc = make_doc(usage_note="Tune IR and SPEED.")
-    result = run(try_economy_answer("give code on line tracing", [doc], embedder=None))
+    result = run(try_economy_answer("give code on line tracing", [doc]))
     assert result is not None
     assert result.skill_id == "line-following"
     assert result.message == "Tune IR and SPEED."

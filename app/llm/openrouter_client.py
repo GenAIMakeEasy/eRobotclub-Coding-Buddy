@@ -1,9 +1,5 @@
-"""A ChatClient backed by OpenRouter's OpenAI-compatible API — a second
-cloud fallback alongside Gemini (design's Q7: "local is primary, not
-sacred"), added specifically because Gemini's free tier kept rate-limiting
-(5 requests/minute) during real classroom use. Implements the exact same
-protocol as OllamaClient/GeminiClient, so the pipeline never knows which
-one it's talking to.
+"""A ChatClient backed by OpenRouter's OpenAI-compatible API, the cloud
+backend. Implements the ChatClient shape in app/llm/base.py.
 
 Verified live before writing this, not assumed:
 
@@ -23,8 +19,8 @@ Verified live before writing this, not assumed:
    catalog in context is load-bearing, not optional.
 3. `openrouter/free` (OpenRouter's own auto-router across available free
    models) was tried FIRST as the default, on the theory that an alias
-   avoids the dead end `gemini-2.5-flash` hit when pinned and later
-   deprecated (see gemini_client.py's docstring). That theory failed live:
+   avoids the dead end of a pinned model that its provider later
+   retires. That theory failed live:
    the very next request after a clean test routed to the disqualified
    `openai/gpt-oss-20b:free` above. The auto-router picks per-request, so
    one good result proves nothing about the next call. Pinned to
@@ -32,8 +28,7 @@ Verified live before writing this, not assumed:
    app/config.py's OPENROUTER_MODEL) — the alias-over-pin tradeoff only
    pays off if the alias is actually trustworthy.
 4. Free tier: 20 requests/minute, 50/day (1000/day after a one-time $10
-   credit purchase, which never expires) — meaningfully looser than
-   Gemini's observed 5/minute.
+   credit purchase, which never expires).
 """
 
 from __future__ import annotations
@@ -47,7 +42,7 @@ from typing import Optional
 import httpx
 
 from app import config
-from app.llm.ollama_client import ChatResult, ModelUnavailable
+from app.llm.base import ChatResult, ModelUnavailable
 
 
 def _close_objects_for_openai(node) -> None:
@@ -110,7 +105,7 @@ class OpenRouterClient:
         messages: list[dict] = [{"role": "system", "content": system}]
         for turn in history or []:
             # Already "assistant"/"user" throughout this codebase — unlike
-            # Gemini, OpenAI-compatible APIs use the same role names we do.
+            # some APIs, OpenAI-compatible ones use the same role names we do.
             messages.append({"role": turn["role"], "content": turn["content"]})
 
         model = self.model

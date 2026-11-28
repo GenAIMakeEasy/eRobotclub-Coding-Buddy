@@ -19,7 +19,6 @@ def make_doc(id="line-following") -> SkillDoc:
             Function(name="line_trace", body="if IR3 < IR and IR4 > IR:\n  turn left\nelse:\n  move forward"),
             Function(name="FORWARD", body="move forward\nwait 0.15s"),
         ],
-        embedding=[0.1, 0.2],
     )
 
 

@@ -1,0 +1,16 @@
+:root { --paper: oklch(0.968 0.006 78); }
+* { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+html, body { margin: 0; padding: 0; }
+body {
+  background:
+    radial-gradient(1200px 700px at 18% -8%, oklch(0.995 0.006 82) 0%, transparent 62%),
+    radial-gradient(900px 600px at 92% 4%, oklch(0.975 0.016 58) 0%, transparent 58%),
+    var(--paper);
+  color: oklch(0.245 0.015 60);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", Arial, sans-serif;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+#root { min-height: 100vh; min-height: 100dvh; }
+@keyframes rblock-mic-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+.rblock-mic-listening { animation: rblock-mic-pulse 1.1s ease-in-out infinite; }

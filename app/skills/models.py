@@ -42,14 +42,10 @@ class Function:
 class SkillDoc:
     id: str
     name: str
-    # Keyword fallback used only when the embedding backend is unreachable
-    # (app/skills/retrieve.py) — not the primary retrieval path.
+    # The words that make a question match this skill (app/skills/retrieve.py).
     triggers: list[str] = field(default_factory=list)
     intro: str = ""
     functions: list[Function] = field(default_factory=list)
-    # Recomputed by the admin API on every save (app/skills/retrieve.py's
-    # compute_embedding) — never hand-edited, not exposed in the admin form.
-    embedding: list[float] = field(default_factory=list)
     # A one-time, save-time render of this skill's own reference program as
     # real R Block JSON (app/skills/demo.py's render_demo_blocks, already in
     # the exact shape app/schema/render.py's render_tree produces) — so
@@ -76,7 +72,6 @@ class SkillDoc:
             triggers=list(d.get("triggers", [])),
             intro=d.get("intro", ""),
             functions=functions,
-            embedding=list(d.get("embedding", [])),
             demo_render=list(d.get("demo_render", [])),
             updated_at=d.get("updated_at", ""),
         )

@@ -1,6 +1,6 @@
 # R Block Coding Buddy
 
-A local-first AI helper for a robotics club, built for students writing
+A self-hosted AI helper for a robotics club, built for students writing
 [ROBOTIS R+](https://www.robotis.com/) **R Block** visual-programming code for
 Ollo robots. It runs on a single machine (a Mac mini in this deployment), and
 is reachable both on the school wifi and, via a Cloudflare Tunnel, from
@@ -95,8 +95,8 @@ Other behavior worth knowing:
   checked against the real R Block catalog and structural rules (block
   nesting, condition counts, etc.) before being shown, with automatic
   retries when the model returns something structurally broken.
-- **A password-gated admin panel** (`/admin`) lets a coach switch the AI
-  backend/model, edit the system prompts, manage the skills library, and
+- **A password-gated admin panel** (`/admin.html`) lets a coach switch the AI
+  model, edit the system prompts, manage the skills library, and
   view recent error logs — all without touching code or restarting by hand.
 
 ## Student levels and block references
@@ -117,30 +117,29 @@ to default" and "Reset factory" manage the default copy
 ## Knowledge pack (get it from HQ)
 
 What the app knows about R Block — the block catalogue, the prompt text, the
-skill library and the design notes — is **not in the public code**. HQ keeps it
-as a *knowledge pack*. Without the pack the app does not start (there is no
-block catalogue to check answers against).
+skill library and the student levels — is **not in the public code**. It is
+shared privately as a *knowledge pack*: a folder named `to_provide/`. Without
+the pack the app does not start (there is no block catalogue to check answers
+against).
 
-**Ask HQ for the knowledge pack**, unzip it into the repo root so the folders
-line up, then check and restart:
+**Ask for the `to_provide` folder**, then copy its `vendor` and `data` folders
+into the repo root:
 
 | In the pack | Put it at | Needed? | What it does |
 |---|---|---|---|
 | `vendor/r-block-directory.md` | `vendor/r-block-directory.md` | **Required** | The block catalogue: every block name and its exact text. Its checksum is verified at startup, so use HQ's file unchanged. |
 | `vendor/r-block-directory.factory.md` | `vendor/r-block-directory.factory.md` | For Admin → "Reset factory" | The untouched original copy. |
-| `vendor/prompts/*.txt` (9 files: `system_template`, `build_extra`, `debug_extra`, `skill_context_prefix`, `level_context_prefix`, `level_blocks_note`, `no_variables_note`, `use_variables_note`, `use_functions_note`) | `vendor/prompts/` | Optional | The real instructions sent to the model. Without them the app uses the short generic defaults in `app/llm/pipeline.py`. |
+| `vendor/prompts/*.txt` (9 files: `system_template`, `build_extra`, `debug_extra`, `skill_context_prefix`, `level_context_prefix`, `level_blocks_note`, `no_variables_note`, `use_variables_note`, `use_functions_note`) | `vendor/prompts/` | Optional | The real instructions sent to the model. Without them the app uses the short generic defaults in `app/llm/pipeline/prompts.py`. |
 | `data/skills.json` | `data/skills.json` | Optional | The skill library (strategy patterns such as Line Following). Without it the library is empty; admins can edit it in Admin → skills. |
-| `vendor/line-following-strategy.md`, `docs/adr/`, `CONTEXT.md` | same paths | Optional | Reference and design notes. Documentation only; the app does not read them. |
+| `data/levels.json`, `data/directory_context.json` | same paths | Optional | Student levels and the block reference text each level can use. |
+| `vendor/line-following-strategy.md` | same path | Optional | Reference notes. The app does not read this file. |
 
-Steps:
+Drag them in, replace matching files, and restart the app. On a Mac, copy the
+files **into** the existing folders: Finder's "Replace" on a whole folder deletes
+what was in it. Each computer still needs its own `.env`.
 
-1. Get the knowledge pack from HQ.
-2. Unzip it into the repo root (it creates or fills `vendor/`, `vendor/prompts/`, `data/` and `docs/`).
-3. Check: `ls vendor/r-block-directory.md vendor/prompts` and `python3 -m pytest -q`.
-4. Restart the app. **Admin → Prompts** shows the instructions in use (the prompt files, or the generic defaults if there are none).
-
-HQ builds the pack with `python3 scripts/make_share_pack.py`, which writes it
-to the git-ignored `to_share/` folder (a folder tree plus `knowledge-pack.zip`).
+`to_provide/` is a plain local folder that git ignores. It does not update by
+itself: copy changed files into it again.
 
 Do not edit `vendor/r-block-directory.md` by hand. Admin changes to prompts are saved in `data/prompts.json`; your levels and directory-context edits stay in `data/levels.json` and `data/directory_context.json` on your machine.
 
@@ -149,41 +148,37 @@ Do not edit `vendor/r-block-directory.md` by hand. Admin changes to prompts are 
 ### Requirements
 
 - Python 3.10+
-- One AI backend, configured via `MODEL_BACKEND`:
-  - `ollama` — a local model server (default model used in this deployment:
-    `gemma4:12b-it-qat`), free and fully offline, but needs a machine with
-    enough RAM/GPU to run it.
-  - `gemini` — Google's Gemini API (needs a `GEMINI_API_KEY`).
-  - `openrouter` — [OpenRouter](https://openrouter.ai/) (needs an
-    `OPENROUTER_API_KEY`); this deployment currently uses `openrouter` with
-    `deepseek/deepseek-v4-flash-0731`.
+- An [OpenRouter](https://openrouter.ai/) API key (`OPENROUTER_API_KEY`) and
+  an internet connection. OpenRouter is the only AI backend.
+- Skills are matched to a question by their **trigger words**, so give every
+  skill some (Admin → skills). Only single words made of the letters a–z match.
 - (Optional) an [ElevenLabs](https://elevenlabs.io/) API key for Voice
   replies.
 - (Optional) [`cloudflared`](https://github.com/cloudflare/cloudflared) if
-  you want a public URL reachable off your local network, and
-  [`qrencode`](https://github.com/fukuchi/libqrencode) if you want a QR code
-  printed for that URL.
+  you want a public URL reachable off your local network. The launcher also
+  prints a QR code for that URL (Windows and macOS, nothing extra to install).
 
 ### Setup
 
 ```bash
-git clone https://github.com/GenAIMakeEasy/r-block-coding-buddy.git
-cd r-block-coding-buddy
+git clone https://github.com/GenAIMakeEasy/eRobotclub-Coding-Buddy.git
+cd eRobotclub-Coding-Buddy
 python3 -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
+
+You only need these steps for development: the double-click launchers under
+"Run it" do the environment setup themselves. On Windows, type `python` instead
+of `python3`.
 
 Create a `.env` file in the repo root (never commit this file — it's already
 in `.gitignore`):
 
-```
-MODEL_BACKEND=openrouter          # ollama | gemini | openrouter
+Put comments on their **own line**. Text after a value on the same line becomes
+part of the value (a password line would use your comment as the password).
 
-# Only the vars for your chosen backend are required.
-OLLAMA_MODEL=gemma4:12b-it-qat
-GEMINI_API_KEY=
-GEMINI_MODEL=gemini-flash-latest
+```
 OPENROUTER_API_KEY=
 OPENROUTER_MODEL=openai/gpt-6-luna
 # Tried in order if the model above fails (comma-separated)
@@ -192,30 +187,52 @@ OPENROUTER_TIMEOUT_SECONDS=180
 # Cut a slow attempt after this many seconds and retry once (0 = off)
 ASK_ATTEMPT_TIMEOUT_SECONDS=60
 
-ELEVENLABS_API_KEY=               # optional, for Voice replies
+# Optional, for Voice replies
+ELEVENLABS_API_KEY=
 
-ADMIN_PASSWORD=                   # required to open /admin
-SITE_PASSWORD=                    # required for students to open the app
+# Needed to log in to /admin.html
+ADMIN_PASSWORD=
+# Students must enter this to use the app (empty = no password)
+SITE_PASSWORD=
 
-QUEUE_CONCURRENCY=5               # how many AI requests can run at once
+# How many AI requests can run at once
+QUEUE_CONCURRENCY=5
 ```
 
 ### Run it
 
-The simplest way, on macOS, is to double-click
-**`Start R Block Coding Buddy.command`** — it starts Ollama if needed, starts
-the app server on port `8420`, brings up a Cloudflare Quick Tunnel if
-`cloudflared` is installed, and opens the app in your browser.
+On **Windows and macOS**, install Python 3.10+, put the knowledge pack and
+`.env` in place, then double-click:
 
-To run it manually instead (any platform):
+| System | File |
+|---|---|
+| Windows | **`Start R Block Coding Buddy.bat`** |
+| macOS | **`Start R Block Coding Buddy.command`** |
+
+Both run `start.py`. It creates `.venv` and installs the dependencies the first
+time, starts the app server on port `8420`, brings up a Cloudflare Quick Tunnel if
+`cloudflared` is installed, and opens the app in your browser. Closing the
+window stops the server and the tunnel.
+
+Options: `python start.py --port 8500 --no-tunnel --no-browser`
+(use `python3` on macOS).
+
+- **macOS:** if double-clicking says the file is not executable, run
+  `chmod +x "Start R Block Coding Buddy.command"` once. If macOS blocks it,
+  right-click the file and choose Open.
+- **Windows:** the first time, allow Python through the firewall on private
+  networks, or other devices on the wifi cannot connect.
+- Do not copy a `.venv` folder between computers; delete it and start again.
+
+To run the server by hand instead, activate `.venv` and run:
 
 ```bash
-python3 -m uvicorn app.api.main:app --host 0.0.0.0 --port 8420
+python -m uvicorn app.api.main:app --host 0.0.0.0 --port 8420
 ```
 
 Then open `http://localhost:8420` (students on the same wifi can use your
-machine's LAN IP instead). Visit `http://localhost:8420/admin` for the admin
-panel.
+machine's LAN IP instead). Visit `http://localhost:8420/admin.html` for the
+admin panel.
 
 ### Tests
 

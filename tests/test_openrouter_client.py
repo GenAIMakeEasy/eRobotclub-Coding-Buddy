@@ -1,5 +1,5 @@
 """OpenRouterClient implements the same ChatClient protocol as
-OllamaClient/GeminiClient, translating our shapes into OpenRouter's
+ChatClient shape, translating our shapes into OpenRouter's
 OpenAI-compatible chat completions format. httpx.MockTransport stands in
 for the network."""
 
@@ -9,7 +9,7 @@ import json
 import httpx
 import pytest
 
-from app.llm.ollama_client import ModelUnavailable
+from app.llm.base import ModelUnavailable
 from app.llm.openrouter_client import OpenRouterClient
 
 MINIMAL_SCHEMA = {"type": "object", "properties": {"summary": {"type": "string"}}}
@@ -108,7 +108,7 @@ def test_provider_is_sorted_by_throughput_and_requires_real_parameter_support():
 
 
 def test_system_and_history_roles_are_sent_as_is_not_remapped():
-    # Unlike Gemini (which needs assistant -> model), OpenAI-compatible
+    # Unlike APIs that rename assistant -> model, OpenAI-compatible
     # APIs use the same role names this codebase already uses throughout.
     captured = {}
 

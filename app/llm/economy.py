@@ -79,13 +79,12 @@ def build_economy_answer(doc: SkillDoc) -> EconomyAnswer:
 async def try_economy_answer(
     question_text: str,
     skills: list[SkillDoc],
-    embedder=None,
 ) -> Optional[EconomyAnswer]:
     """None means "no good match" — the caller (app/api/main.py) falls back
     to the full AI path for this turn; it is not an error."""
     from app.skills.retrieve import retrieve as retrieve_skill
 
-    matched = await retrieve_skill(question_text, skills, embedder)
+    matched = retrieve_skill(question_text, skills)
     if matched is None:
         return None
     return build_economy_answer(matched)

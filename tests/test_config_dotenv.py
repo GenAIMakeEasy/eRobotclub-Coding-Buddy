@@ -10,10 +10,10 @@ def test_updates_an_existing_key_in_place(tmp_path):
     env_path = tmp_path / ".env"
     env_path.write_text("MODEL_BACKEND=local\nOTHER_KEY=untouched\n", encoding="utf-8")
 
-    write_dotenv_updates({"MODEL_BACKEND": "gemini"}, path=env_path)
+    write_dotenv_updates({"MODEL_BACKEND": "openrouter"}, path=env_path)
 
     lines = env_path.read_text(encoding="utf-8").splitlines()
-    assert "MODEL_BACKEND=gemini" in lines
+    assert "MODEL_BACKEND=openrouter" in lines
     assert "OTHER_KEY=untouched" in lines
 
 
@@ -21,10 +21,10 @@ def test_appends_a_new_key_that_did_not_exist(tmp_path):
     env_path = tmp_path / ".env"
     env_path.write_text("MODEL_BACKEND=local\n", encoding="utf-8")
 
-    write_dotenv_updates({"GEMINI_API_KEY": "sk-test-123"}, path=env_path)
+    write_dotenv_updates({"OPENROUTER_API_KEY": "sk-test-123"}, path=env_path)
 
     lines = env_path.read_text(encoding="utf-8").splitlines()
-    assert "GEMINI_API_KEY=sk-test-123" in lines
+    assert "OPENROUTER_API_KEY=sk-test-123" in lines
     assert "MODEL_BACKEND=local" in lines
 
 
@@ -32,21 +32,21 @@ def test_creates_the_file_when_it_does_not_exist_yet(tmp_path):
     env_path = tmp_path / ".env"
     assert not env_path.exists()
 
-    write_dotenv_updates({"MODEL_BACKEND": "gemini"}, path=env_path)
+    write_dotenv_updates({"MODEL_BACKEND": "openrouter"}, path=env_path)
 
     assert env_path.exists()
-    assert "MODEL_BACKEND=gemini" in env_path.read_text(encoding="utf-8")
+    assert "MODEL_BACKEND=openrouter" in env_path.read_text(encoding="utf-8")
 
 
 def test_comments_and_blank_lines_survive_untouched(tmp_path):
     env_path = tmp_path / ".env"
     env_path.write_text("# a comment\nMODEL_BACKEND=local\n\n", encoding="utf-8")
 
-    write_dotenv_updates({"MODEL_BACKEND": "gemini"}, path=env_path)
+    write_dotenv_updates({"MODEL_BACKEND": "openrouter"}, path=env_path)
 
     text = env_path.read_text(encoding="utf-8")
     assert "# a comment" in text
-    assert "MODEL_BACKEND=gemini" in text
+    assert "MODEL_BACKEND=openrouter" in text
 
 
 def test_the_current_processs_environ_is_updated_too(tmp_path, monkeypatch):

@@ -12,7 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api.main import create_app
-from app.llm.ollama_client import ChatResult
+from app.llm.base import ChatResult
 from app.queue.manager import QueueManager
 from app.session.log import LogWriter
 from app.session.store import FileSessionStore
@@ -45,9 +45,9 @@ class FakeClient:
 
 def make_api(tmp_path, response_dict=None, delay=0.0, max_queue_depth=20, skill=None, tts_client=None, site_auth=None):
     """`skill` is an optional SkillDoc pre-seeded into state.skills, for the
-    economy-mode tests below -- `embedder=None` keeps retrieval on the
-    deterministic keyword-fallback path (app/skills/retrieve.py), so no
-    real network call happens even when a skill is present. `tts_client`
+    economy-mode tests below -- retrieval is by trigger keywords
+    (app/skills/retrieve.py), so it is deterministic and makes no network
+    call. `tts_client`
     defaults to create_app()'s own default (a real ElevenLabsTTS built from
     config.ELEVENLABS_*, which has no key in a test environment — /tts
     tests that need a successful synthesis pass a fake explicitly).
@@ -733,7 +733,7 @@ def test_health_reports_warm_state(tmp_path):
 def test_health_reports_tts_availability(tmp_path, monkeypatch):
     # config.ELEVENLABS_API_KEY is one of the settings /admin/settings can
     # mutate at the module level (app/config.py's _MUTABLE_STRING_SETTINGS,
-    # same mechanism GEMINI_API_KEY/OPENROUTER_API_KEY already use) -- an
+    # same mechanism OPENROUTER_API_KEY already uses) -- an
     # earlier test in the same pytest process setting a key would leak into
     # this one's create_app() default otherwise. Force it clean regardless
     # of test order, same convention as test_config_dotenv.py.

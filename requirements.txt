@@ -2,4 +2,5 @@ fastapi
 uvicorn[standard]
 pydantic>=2
 httpx
+qrcode
 pytest

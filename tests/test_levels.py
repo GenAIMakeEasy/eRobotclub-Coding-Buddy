@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from app.admin.auth import AdminAuth
 from app.api.main import create_app
-from app.llm.ollama_client import ChatResult
+from app.llm.base import ChatResult
 from app.queue.manager import QueueManager
 from app.session.log import LogWriter
 from app.session.store import FileSessionStore
@@ -29,15 +29,10 @@ class RecordingClient:
         return ChatResult(text=json.dumps(body), model=self.model)
 
 
-class NoEmbedder:
-    async def embed(self, text):
-        return [1.0, 0.0]
-
-
 @pytest.fixture
 def env(tmp_path):
     env_path = tmp_path / ".env"
-    env_path.write_text("MODEL_BACKEND=local\n", encoding="utf-8")
+    env_path.write_text("", encoding="utf-8")
     client = RecordingClient()
     app = create_app(
         client=client,
@@ -51,7 +46,6 @@ def env(tmp_path):
         prompts_path=tmp_path / "prompts.json",
         levels_path=tmp_path / "levels.json",
         directory_path=tmp_path / "directory.json",
-        embedder=NoEmbedder(),
         restart_fn=lambda: None,
     )
     # Context manager: the queue's workers only start in the app lifespan.
@@ -263,7 +257,7 @@ def test_a_slow_attempt_is_abandoned_and_retried(monkeypatch):
         async def chat(self, *a, **k):
             await asyncio.sleep(5)
 
-    from app.llm.ollama_client import ModelUnavailable
+    from app.llm.base import ModelUnavailable
 
     with pytest.raises(ModelUnavailable, match="on the retry"):
         asyncio.run(answer(AlwaysSlow(), "build", "hi"))

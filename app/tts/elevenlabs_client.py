@@ -3,7 +3,7 @@ question, a plan-confirmation message — `kind="ask"` in the Build protocol,
 never a phase/complete turn that carries blocks) via ElevenLabs' REST API.
 
 UNVERIFIED LIVE as of writing: every other backend integration in this
-codebase (Gemini, OpenRouter) was built only after confirming its real
+codebase (OpenRouter) was built only after confirming its real
 behavior against a live key (see their own module docstrings) — that
 discipline could not be followed here, because no working ElevenLabs
 secret key has been available. A key pasted earlier this project turned
@@ -28,7 +28,7 @@ from typing import Optional
 
 import httpx
 
-from app.llm.ollama_client import ModelUnavailable
+from app.llm.base import ModelUnavailable
 
 
 @dataclass

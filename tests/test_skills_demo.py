@@ -7,7 +7,7 @@ import json
 
 import pytest
 
-from app.llm.ollama_client import ChatResult, ModelUnavailable
+from app.llm.base import ChatResult, ModelUnavailable
 from app.skills.demo import _ASK_NUDGE, _RECOVERY_BUDGET, render_demo_blocks
 from app.skills.models import Function, SkillDoc
 
@@ -192,7 +192,7 @@ def test_a_recursion_error_bails_out_immediately_without_retrying():
 def test_model_unavailable_propagates_to_the_caller():
     # Deliberately NOT swallowed here -- app/api/main.py's save_skill is
     # the one that decides how to degrade (same as it already does for
-    # compute_embedding being down).
+    # other best-effort steps).
     with pytest.raises(ModelUnavailable):
         run(render_demo_blocks(make_doc(), UnavailableClient()))
 

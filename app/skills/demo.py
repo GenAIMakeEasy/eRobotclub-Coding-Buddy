@@ -18,7 +18,7 @@ forced kind=complete outright ("no phases, build it all in one turn") for
 the real line-following skill (7 functions, a six-branch chain) and the
 model's single giant generation degenerated into a RecursionError while
 parsing the resulting JSON -- almost certainly a decoding repetition loop,
-the same class of failure app/llm/ollama_client.py's own docstring already
+the same class of failure this project already
 documents for long structured output. Letting the model use kind=phase here
 too, the same as it would for a real student's equally long request,
 produces several smaller generations instead of one enormous one.
@@ -26,7 +26,7 @@ produces several smaller generations instead of one enormous one.
 
 from __future__ import annotations
 
-from app.llm.ollama_client import ChatClient
+from app.llm.base import ChatClient
 from app.llm.pipeline import answer as run_pipeline
 from app.schema.answer_contract import BuildAnswer
 from app.schema.render import render_tree
@@ -95,7 +95,7 @@ async def render_demo_blocks(doc: SkillDoc, client: ChatClient) -> list[dict]:
     is strictly better than a confusing red-boxed "reference".
     `ModelUnavailable` (a real backend/network failure) is deliberately
     left to propagate -- the caller decides how to degrade, the same as it
-    already does for the embedder. A `RecursionError` while parsing a
+    already does elsewhere. A `RecursionError` while parsing a
     turn's JSON (the exact failure caught live before phase-by-phase
     generation was added -- see this module's own docstring) bails out to
     `[]` immediately rather than retrying: every call here runs at

@@ -12,8 +12,7 @@ answer must have. This is a shape check (does the right kind of logic
 exist, correctly connected), not a byte-for-byte match to the reference.
 
 Usage: python3 scripts/benchmark_line_tracing.py [model1] [model2] ...
-Model names ending in nothing recognizable as Ollama fall back to Gemini
-(pass "gemini" to test that backend).
+Model names are OpenRouter model ids (needs OPENROUTER_API_KEY; uses your credit).
 """
 
 import asyncio
@@ -24,8 +23,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.llm.gemini_client import GeminiClient
-from app.llm.ollama_client import ModelUnavailable, OllamaClient
+from app import config
+from app.llm.base import ModelUnavailable
+from app.llm.openrouter_client import OpenRouterClient
 from app.llm.pipeline import answer as run_pipeline, summarize_blocks
 from app.schema.answer_contract import ProgramBlock
 from app.schema.validate import validate_answer
@@ -73,9 +73,7 @@ def flatten_source(blocks: list[ProgramBlock]) -> str:
 
 
 def make_client(name: str):
-    if name == "gemini":
-        return GeminiClient()
-    return OllamaClient(model=name, timeout_seconds=180)
+    return OpenRouterClient(model=name)
 
 
 async def run_conversation(client) -> tuple[list[ProgramBlock], list, list[dict]]:
@@ -128,13 +126,6 @@ MARKERS = {
 async def benchmark(model_name: str) -> None:
     print(f"\n{'=' * 70}\n{model_name}\n{'=' * 70}")
     client = make_client(model_name)
-    if hasattr(client, "warmup"):
-        try:
-            await client.warmup()
-        except Exception as exc:
-            print(f"  (warmup failed: {exc})")
-            return
-
     t0 = time.monotonic()
     try:
         blocks, errors, log = await run_conversation(client)
@@ -168,5 +159,5 @@ async def main(models: list[str]) -> None:
 
 
 if __name__ == "__main__":
-    models = sys.argv[1:] or ["gemma4:12b-it-qat", "gemini"]
+    models = sys.argv[1:] or [config.OPENROUTER_MODEL]
     asyncio.run(main(models))

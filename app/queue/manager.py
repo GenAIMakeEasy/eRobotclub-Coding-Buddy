@@ -1,17 +1,7 @@
-"""A bounded FIFO queue in front of the model backend.
+"""A bounded FIFO queue in front of the AI service.
 
-Ollama's `OLLAMA_NUM_PARALLEL` defaults to 1 and this project runs it at 2
-(see design/spec.md and the grilling session, round on load) — inference is
-effectively serialised on a 16GB machine. Left alone, requests would pile up
-invisibly against Ollama's own `OLLAMA_MAX_QUEUE` (512 deep, then a bare 503).
-This queue sits in front of that: bounded to a much smaller, adjustable
-depth, with an honest visible position and wait estimate for every caller
-(Q2), and a "busy" response once that depth is exceeded rather than an
-indefinitely growing line.
-
-A job's position counts every not-yet-finished job ahead of it, running or
-still queued — that is what "you are 3rd" means to a student, regardless of
-which of those 3 already occupies an execution slot.
+Limits how many requests run at once and gives each waiting student an honest
+position and wait estimate instead of an unexplained failure.
 """
 
 from __future__ import annotations

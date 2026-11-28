@@ -1,0 +1,49 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh; background: oklch(0.968 0.006 78);
+  color: oklch(0.245 0.015 60);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif;
+  padding: 32px 16px 80px 16px;
+}
+.wrap { max-width: 820px; margin: 0 auto; }
+.top { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+h1 { font-size: 20px; font-weight: 650; margin: 0; }
+.back { font-size: 13px; color: oklch(0.640 0.155 52); text-decoration: none; font-weight: 600; }
+.sub { font-size: 13px; color: oklch(0.615 0.012 62); margin-bottom: 22px; }
+.card {
+  background: #fff; border: 1px solid oklch(0.905 0.007 70); border-radius: 14px;
+  padding: 18px 20px; margin-bottom: 16px; box-shadow: 0 2px 10px oklch(0.2 0 0 / 0.04);
+}
+label { display: block; font-size: 12px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.6px; color: oklch(0.455 0.014 60); margin: 0 0 6px 0; }
+input[type=text], input[type=password], textarea {
+  width: 100%; padding: 10px 12px; border-radius: 9px; border: 1.5px solid oklch(0.905 0.007 70);
+  font-size: 14px; font-family: inherit; outline: none; background: oklch(0.985 0.004 84);
+}
+textarea { font-size: 13px; line-height: 1.5; min-height: 120px; resize: vertical; margin-top: 10px; }
+input:focus, textarea:focus { border-color: oklch(0.640 0.155 52); }
+.row { display: flex; gap: 10px; align-items: center; }
+.pill-btn {
+  padding: 7px 14px; border-radius: 8px; border: 1.5px solid oklch(0.905 0.007 70);
+  background: #fff; font-size: 13px; font-weight: 600; cursor: pointer; color: oklch(0.360 0.02 60);
+}
+.pill-btn.danger { color: oklch(0.450 0.150 25); }
+.primary-btn {
+  padding: 13px; border-radius: 11px; border: none; width: 100%; margin-top: 8px;
+  background: oklch(0.640 0.155 52); color: #fff; font-size: 15px; font-weight: 650;
+  font-family: inherit; cursor: pointer;
+}
+.primary-btn:disabled { opacity: 0.5; }
+.status { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 13px; display: none; }
+.status.ok { display: block; background: oklch(0.968 0.018 155); color: oklch(0.360 0.075 155); border: 1px solid oklch(0.870 0.045 155); }
+.status.err { display: block; background: oklch(0.963 0.026 25); color: oklch(0.330 0.075 30); border: 1px solid oklch(0.855 0.090 25); }
+#loginCard { max-width: 440px; margin: 40px auto; }
+h2 { font-size: 16px; margin: 28px 0 4px 0; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; }
+.checks label { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 13px; margin: 0; display: flex; gap: 5px; align-items: center; cursor: pointer; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px 4px 10px; border-radius: 999px;
+  background: oklch(0.960 0.028 62); color: oklch(0.470 0.135 48); font-size: 13px; font-weight: 600; }
+.chip button { border: none; background: none; cursor: pointer; font-size: 15px; line-height: 1; color: inherit; padding: 0 3px; }
+.checks select { padding: 5px 8px; border-radius: 8px; border: 1.5px solid oklch(0.905 0.007 70); font-size: 13px; font-family: inherit; background: #fff; }
+.hint { font-size: 12.5px; color: oklch(0.615 0.012 62); margin-top: 10px; line-height: 1.5; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; min-height: 140px; }

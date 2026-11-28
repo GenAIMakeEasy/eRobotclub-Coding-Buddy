@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from app.admin.auth import AdminAuth
 from app.site_auth import SiteAuth
 from app.api.main import create_app
-from app.llm.ollama_client import ChatResult
+from app.llm.base import ChatResult
 from app.queue.manager import QueueManager
 from app.session.log import LogWriter
 from app.session.store import FileSessionStore
@@ -40,17 +40,9 @@ class FakeClientWithRealBlocks:
         return ChatResult(text=json.dumps(body), model=self.model)
 
 
-class FakeEmbedder:
-    """Stands in for OllamaEmbedder so /admin/skills tests don't make a real
-    network call on every save (compute_embedding calls this)."""
-
-    async def embed(self, text: str) -> list[float]:
-        return [1.0, 0.0]
-
-
 def make_admin_app(tmp_path, password="right-password", restart_fn=None):
     env_path = tmp_path / ".env"
-    env_path.write_text("MODEL_BACKEND=local\nOLLAMA_MODEL=gemma4:12b-it-qat\n", encoding="utf-8")
+    env_path.write_text("OPENROUTER_MODEL=openai/gpt-6-luna\n", encoding="utf-8")
     app = create_app(
         client=FakeClient(),
         queue=QueueManager(concurrency=1, max_queue_depth=5, min_wait_seconds=1, max_wait_seconds=1),
@@ -63,7 +55,6 @@ def make_admin_app(tmp_path, password="right-password", restart_fn=None):
         env_path=env_path,
         skills_path=tmp_path / "skills.json",
         prompts_path=tmp_path / "prompts.json",
-        embedder=FakeEmbedder(),
         # Tests that don't exercise /admin/restart never call it, so the
         # real default (os.execv, replacing the TEST RUNNER's own process)
         # never fires -- but never risk that by accident: every test here
@@ -130,65 +121,8 @@ def test_a_logged_in_admin_can_read_current_settings(tmp_path):
         response = api.get("/admin/settings", headers={"Authorization": f"Bearer {token}"})
         assert response.status_code == 200
         body = response.json()
-        assert body["backend"] == "local"
-        assert body["ollama_model"] == "gemma4:12b-it-qat"
-        assert body["gemini_api_key_set"] is False
-
-
-def test_the_raw_gemini_key_is_never_returned(tmp_path):
-    api, app, env_path = make_admin_app(tmp_path)
-    with api:
-        token = api.post("/admin/login", json={"password": "right-password"}).json()["token"]
-        api.post(
-            "/admin/settings",
-            json={"backend": "gemini", "gemini_api_key": "super-secret-key-value"},
-            headers={"Authorization": f"Bearer {token}"},
-        )
-        response = api.get("/admin/settings", headers={"Authorization": f"Bearer {token}"})
-        assert "super-secret-key-value" not in response.text
-        assert response.json()["gemini_api_key_set"] is True
-
-
-def test_switching_to_gemini_without_a_key_is_rejected(tmp_path):
-    api, app, _ = make_admin_app(tmp_path)
-    with api:
-        token = api.post("/admin/login", json={"password": "right-password"}).json()["token"]
-        response = api.post(
-            "/admin/settings", json={"backend": "gemini"}, headers={"Authorization": f"Bearer {token}"}
-        )
-        assert response.status_code == 400
-        assert "api key" in response.json()["detail"].lower()
-
-
-def test_switching_to_gemini_with_a_key_hot_swaps_the_client(tmp_path):
-    api, app, _ = make_admin_app(tmp_path)
-    with api:
-        token = api.post("/admin/login", json={"password": "right-password"}).json()["token"]
-        assert isinstance(app.state.client, FakeClient)
-
-        response = api.post(
-            "/admin/settings",
-            json={"backend": "gemini", "gemini_api_key": "a-real-key", "gemini_model": "gemini-2.5-flash"},
-            headers={"Authorization": f"Bearer {token}"},
-        )
-        assert response.status_code == 200
-        assert response.json()["backend"] == "gemini"
-        # The live app.state.client actually changed -- not just the reported settings.
-        from app.llm.gemini_client import GeminiClient
-
-        assert isinstance(app.state.client, GeminiClient)
-        assert app.state.client.model == "gemini-2.5-flash"
-
-
-def test_switching_to_openrouter_without_a_key_is_rejected(tmp_path):
-    api, app, _ = make_admin_app(tmp_path)
-    with api:
-        token = api.post("/admin/login", json={"password": "right-password"}).json()["token"]
-        response = api.post(
-            "/admin/settings", json={"backend": "openrouter"}, headers={"Authorization": f"Bearer {token}"}
-        )
-        assert response.status_code == 400
-        assert "api key" in response.json()["detail"].lower()
+        assert body["openrouter_model"] == "openai/gpt-6-luna"
+        assert body["openrouter_api_key_set"] is False
 
 
 def test_switching_to_openrouter_with_a_key_hot_swaps_the_client(tmp_path):
@@ -199,11 +133,10 @@ def test_switching_to_openrouter_with_a_key_hot_swaps_the_client(tmp_path):
 
         response = api.post(
             "/admin/settings",
-            json={"backend": "openrouter", "openrouter_api_key": "a-real-key", "openrouter_model": "openrouter/free"},
+            json={"openrouter_api_key": "a-real-key", "openrouter_model": "openrouter/free"},
             headers={"Authorization": f"Bearer {token}"},
         )
         assert response.status_code == 200
-        assert response.json()["backend"] == "openrouter"
         assert response.json()["openrouter_api_key_set"] is True
         from app.llm.openrouter_client import OpenRouterClient
 
@@ -217,7 +150,7 @@ def test_the_raw_openrouter_key_is_never_returned(tmp_path):
         token = api.post("/admin/login", json={"password": "right-password"}).json()["token"]
         api.post(
             "/admin/settings",
-            json={"backend": "openrouter", "openrouter_api_key": "super-secret-or-key"},
+            json={"openrouter_api_key": "super-secret-or-key"},
             headers={"Authorization": f"Bearer {token}"},
         )
         response = api.get("/admin/settings", headers={"Authorization": f"Bearer {token}"})
@@ -225,21 +158,20 @@ def test_the_raw_openrouter_key_is_never_returned(tmp_path):
         assert response.json()["openrouter_api_key_set"] is True
 
 
-def test_elevenlabs_key_is_independent_of_backend(tmp_path):
-    # Unlike gemini/openrouter, setting the ElevenLabs key never needs (or
-    # is blocked by) a `backend` switch -- it's TTS for the assistant's own
-    # questions, not one of the Build/Debug model choices.
+def test_elevenlabs_key_needs_nothing_else(tmp_path):
     api, app, _ = make_admin_app(tmp_path)
     with api:
         token = api.post("/admin/login", json={"password": "right-password"}).json()["token"]
         response = api.post(
             "/admin/settings",
-            json={"backend": "local", "elevenlabs_api_key": "a-real-elevenlabs-key"},
+            json={"elevenlabs_api_key": "a-real-elevenlabs-key"},
             headers={"Authorization": f"Bearer {token}"},
         )
         assert response.status_code == 200
         assert response.json()["elevenlabs_api_key_set"] is True
         assert app.state.tts_client.api_key == "a-real-elevenlabs-key"
+        # A voice-only save leaves the AI client alone.
+        assert isinstance(app.state.client, FakeClient)
 
 
 def test_elevenlabs_voice_id_hot_swaps_independently_of_the_key(tmp_path):
@@ -252,12 +184,12 @@ def test_elevenlabs_voice_id_hot_swaps_independently_of_the_key(tmp_path):
         token = api.post("/admin/login", json={"password": "right-password"}).json()["token"]
         api.post(
             "/admin/settings",
-            json={"backend": "local", "elevenlabs_api_key": "a-real-elevenlabs-key"},
+            json={"elevenlabs_api_key": "a-real-elevenlabs-key"},
             headers={"Authorization": f"Bearer {token}"},
         )
         response = api.post(
             "/admin/settings",
-            json={"backend": "local", "elevenlabs_voice_id": "l32B8XDoylOsZKiSdfhE"},
+            json={"elevenlabs_voice_id": "l32B8XDoylOsZKiSdfhE"},
             headers={"Authorization": f"Bearer {token}"},
         )
         assert response.status_code == 200
@@ -274,7 +206,7 @@ def test_the_raw_elevenlabs_key_is_never_returned(tmp_path):
         token = api.post("/admin/login", json={"password": "right-password"}).json()["token"]
         api.post(
             "/admin/settings",
-            json={"backend": "local", "elevenlabs_api_key": "super-secret-11labs-key"},
+            json={"elevenlabs_api_key": "super-secret-11labs-key"},
             headers={"Authorization": f"Bearer {token}"},
         )
         response = api.get("/admin/settings", headers={"Authorization": f"Bearer {token}"})
@@ -288,28 +220,11 @@ def test_settings_changes_are_persisted_to_the_env_file(tmp_path):
         token = api.post("/admin/login", json={"password": "right-password"}).json()["token"]
         api.post(
             "/admin/settings",
-            json={"backend": "gemini", "gemini_api_key": "persisted-key"},
+            json={"openrouter_api_key": "persisted-key"},
             headers={"Authorization": f"Bearer {token}"},
         )
         text = env_path.read_text(encoding="utf-8")
-        assert "MODEL_BACKEND=gemini" in text
-        assert "GEMINI_API_KEY=persisted-key" in text
-
-
-def test_switching_back_to_local_keeps_the_existing_gemini_key_set_flag(tmp_path):
-    api, app, _ = make_admin_app(tmp_path)
-    with api:
-        token = api.post("/admin/login", json={"password": "right-password"}).json()["token"]
-        api.post(
-            "/admin/settings",
-            json={"backend": "gemini", "gemini_api_key": "a-key"},
-            headers={"Authorization": f"Bearer {token}"},
-        )
-        response = api.post(
-            "/admin/settings", json={"backend": "local"}, headers={"Authorization": f"Bearer {token}"}
-        )
-        assert response.status_code == 200
-        assert response.json()["gemini_api_key_set"] is True
+        assert "OPENROUTER_API_KEY=persisted-key" in text
 
 
 def test_skills_list_requires_authentication(tmp_path):
@@ -362,7 +277,7 @@ def test_saving_a_skill_renders_and_persists_real_blocks(tmp_path):
 def test_saving_a_skill_degrades_gracefully_when_the_model_backend_is_down(tmp_path):
     class DownClient:
         async def chat(self, system, user, schema, image_base64=None, history=None, temperature=0):
-            from app.llm.ollama_client import ModelUnavailable
+            from app.llm.base import ModelUnavailable
 
             raise ModelUnavailable("backend is down")
 
@@ -373,22 +288,10 @@ def test_saving_a_skill_degrades_gracefully_when_the_model_backend_is_down(tmp_p
         response = api.post(
             "/admin/skills", json=skill_payload(), headers={"Authorization": f"Bearer {token}"}
         )
-        # The save itself still succeeds -- same tolerance as the embedder
+        # The save itself still succeeds -- same tolerance as elsewhere
         # being down -- just with no cached render this time.
         assert response.status_code == 200
         assert response.json()["preview"]["student_render"] == []
-
-
-def test_saving_a_skill_computes_an_embedding_on_disk(tmp_path):
-    api, app, _ = make_admin_app(tmp_path)
-    with api:
-        token = api.post("/admin/login", json={"password": "right-password"}).json()["token"]
-        api.post("/admin/skills", json=skill_payload(), headers={"Authorization": f"Bearer {token}"})
-
-    from app.skills import store as skills_store
-
-    doc = skills_store.get("line-following", path=app.state.skills_path)
-    assert doc.embedding == [1.0, 0.0]  # from FakeEmbedder
 
 
 def test_saving_a_skill_again_replaces_it_not_duplicates(tmp_path):

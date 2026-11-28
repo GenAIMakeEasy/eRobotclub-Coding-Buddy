@@ -3,7 +3,7 @@ from AdminAuth (app/admin/auth.py), which gates the separate admin panel.
 This one exists because the app is about to be reachable from the public
 internet (a Cloudflare Tunnel), not just the school's own wifi, and a
 class's worth of strangers finding the URL should not be able to burn
-through the owner's OpenRouter/Gemini credits or poke at the admin login.
+through the owner's OpenRouter credits or poke at the admin login.
 
 Deliberately a STATELESS signed cookie, not an in-memory token dict like
 AdminAuth's -- this needs to survive a server restart (the Mac mini's

@@ -93,9 +93,9 @@ def write_dotenv_updates(updates: dict[str, str], path: Path = REPO_ROOT / ".env
     path.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
 
     # Keep this process's own view consistent with what was just written --
-    # os.environ.update() alone is not enough: MODEL_BACKEND, OLLAMA_MODEL,
-    # GEMINI_MODEL, GEMINI_API_KEY etc. were already read into module-level
-    # names at import time (`GEMINI_API_KEY = os.environ.get(...)`), and
+    # os.environ.update() alone is not enough: OPENROUTER_VISION_MODEL,
+    # OPENROUTER_MODEL, OPENROUTER_API_KEY etc. were already read into module-level
+    # names at import time (`OPENROUTER_API_KEY = os.environ.get(...)`), and
     # updating os.environ afterward does not retroactively change an
     # already-bound name. Without this, code that reads `config.X` (rather
     # than re-reading the environment) would see a stale value until the
@@ -105,7 +105,6 @@ def write_dotenv_updates(updates: dict[str, str], path: Path = REPO_ROOT / ".env
     # in this module (numeric settings need their str->type coercion, which
     # a blind setattr would skip).
     _MUTABLE_STRING_SETTINGS = {
-        "MODEL_BACKEND", "OLLAMA_MODEL", "GEMINI_MODEL", "GEMINI_API_KEY", "OLLAMA_HOST",
         "OPENROUTER_MODEL", "OPENROUTER_VISION_MODEL", "OPENROUTER_FALLBACK_MODEL", "OPENROUTER_API_KEY", "ELEVENLABS_API_KEY",
         "ELEVENLABS_VOICE_ID",
     }
@@ -117,12 +116,9 @@ def write_dotenv_updates(updates: dict[str, str], path: Path = REPO_ROOT / ".env
 
 _load_dotenv()
 
-# "local" (Ollama, the default and the design's stated primary — see Q7:
-# "local is primary, not sacred") or "gemini" (cloud, real cost, requires
-# GEMINI_API_KEY and internet). See docs/adr/0004-swappable-model-backend.md.
-# An admin can change this at runtime (POST /admin/settings); this module-
-# level value is only the value at process start.
-MODEL_BACKEND = os.environ.get("MODEL_BACKEND", "local")
+# Only "openrouter" is supported. Kept so that an old .env naming another backend
+# stops with a clear message (app/api/backends.py).
+MODEL_BACKEND = os.environ.get("MODEL_BACKEND", "openrouter")
 
 # Required for /admin/login. Unset (the default) means admin login is
 # disabled outright — no default password, since that would be a real
@@ -154,7 +150,7 @@ def current_admin_password(path: Path = REPO_ROOT / ".env") -> Optional[str]:
 # Gates the WHOLE student-facing app (app/site_auth.py), not just admin --
 # added when the app moved from LAN-only to reachable over the public
 # internet via a Cloudflare Tunnel, so a stranger who finds the URL can't
-# burn through the owner's OpenRouter/Gemini credits. Unset means the gate
+# burn through the owner's OpenRouter credits. Unset means the gate
 # is simply off, same "no default, no password means disabled" convention
 # as ADMIN_PASSWORD. Same live-reload reasoning as current_admin_password
 # above -- a hand-edited .env takes effect on the next request, no restart.
@@ -165,27 +161,10 @@ def current_site_password(path: Path = REPO_ROOT / ".env") -> Optional[str]:
     return read_dotenv_file(path).get("SITE_PASSWORD") or SITE_PASSWORD
 
 
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
-# "gemini-2.5-flash" (the original default) started 404ing for any
-# newly-created Google account's API key ("no longer available to new
-# users") despite still showing up in the models-listing endpoint — caught
-# live when a fresh key still failed after the old one was suspected of
-# being the problem. "gemini-flash-latest" is a moving alias, not a pinned
-# version, which is deliberate here: pinning to today's dated model just
-# reproduces the same dead-end once THAT one is retired. See
-# app/llm/gemini_client.py's docstring for the thinkingBudget fallout of
-# whatever model this alias currently resolves to.
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-flash-latest")
-GEMINI_TIMEOUT_SECONDS = float(os.environ.get("GEMINI_TIMEOUT_SECONDS", "60"))
-
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY")
-# A second cloud fallback alongside Gemini, added after Gemini's free tier
-# kept rate-limiting in real classroom use (observed live: 5 requests/
-# minute).
-#
 # "openrouter/free" (OpenRouter's own auto-router across available free
 # models) was the FIRST choice, on the theory that staying on an alias
-# avoids the exact dead-end gemini-2.5-flash hit when Google deprecated it
+# avoids the dead end of a pinned model that its provider later retires
 # under a fixed name. That theory did not survive contact with a second
 # live request: the very next call after a clean test routed to
 # openai/gpt-oss-20b:free — the model already disqualified in
@@ -259,60 +238,7 @@ ELEVENLABS_VOICE_ID = os.environ.get("ELEVENLABS_VOICE_ID", "21m00Tcm4TlvDq8ikWA
 ELEVENLABS_TTS_MODEL = os.environ.get("ELEVENLABS_TTS_MODEL", "eleven_flash_v2_5")
 ELEVENLABS_TIMEOUT_SECONDS = float(os.environ.get("ELEVENLABS_TIMEOUT_SECONDS", "30"))
 
-OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
-# History: qwen3-vl:8b -> gemma3:12b-it-qat (fixed fabricated blocks on a
-# line-follow request) -> gemma4:12b-it-qat (this one). Switched after gemma3
-# was caught live producing bare, empty "If the IR sensor value" condition
-# blocks alongside debug-print Output blocks instead of real nested `if
-# then` structures (real screenshot evidence, not a synthetic test). Same
-# live scenario replayed against gemma4:12b-it-qat produced correct nesting
-# — real `if then` blocks with the condition properly seated in `condition`
-# — with zero validation errors. Also smaller on disk (7.2GB vs 8.9GB) and
-# comparable speed. See scripts/compare_models.py for the harness used.
-OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "gemma4:12b-it-qat")
-# A small, purpose-built embedding model, deliberately separate from the
-# chat model above — the skill-doc RAG retrieval step (app/skills/retrieve.py)
-# runs it on every Build/Debug request, so it needs to be fast and cheap
-# rather than repurpose the much larger chat model for a task it isn't
-# tuned for. ~274MB on disk.
-OLLAMA_EMBED_MODEL = os.environ.get("OLLAMA_EMBED_MODEL", "nomic-embed-text")
-# A live smoke test on this Mac mini took 58-89s for a moderately complex
-# Debug request on a 9B TEXT model (no vision/image overhead) — well past a
-# naive 60s guess. Raised again from 180 to 300 after a live multi-phase
-# Build conversation on gemma4:12b-it-qat measured a real 204s turn (deep
-# nested JSON, ~1800 output tokens, prompt tokens nowhere near the num_ctx
-# budget so it wasn't context truncation) — 180s would have hard-failed
-# that request for a real student mid-build. These are real measurements,
-# not round numbers; see design/direction-approved.md's carried-forward
-# "not yet proved" list.
-OLLAMA_TIMEOUT_SECONDS = float(os.environ.get("OLLAMA_TIMEOUT_SECONDS", "300"))
-
-# Ollama defaults to a 4096-token context window if this is never set. That
-# was a latent bug this whole session: never noticed until a real request
-# (system prompt + routed directory + line-following strategy doc + 2 turns
-# of history) measured ~3500 input tokens, leaving almost no room for the
-# 2048-token response budget — the model silently ran out of context
-# mid-generation and produced garbled, unrelated JSON. Raised again to
-# 12288 alongside num_predict's bump to 4096 (see ollama_client.py) — the
-# full IR3-6 line-tracing cascade (each steering branch now correctly nests
-# a "Logical And / Or" plus its two IR-sensor conditions, per the
-# `conditions`-list fix) produces enough JSON that 8192 total started
-# truncating mid-string on a real live run. Note: OLLAMA_NUM_PARALLEL
-# parallel slots each pay for their own context, so raising this multiplies
-# memory with QUEUE_CONCURRENCY.
-OLLAMA_CONTEXT_LENGTH = int(os.environ.get("OLLAMA_CONTEXT_LENGTH", "12288"))
-
-# Original default (2) matched OLLAMA_NUM_PARALLEL on the Mac mini (16GB),
-# back when the chat model itself ran locally and each concurrent slot paid
-# for its own 16GB-constrained context. With MODEL_BACKEND=openrouter (see
-# .env), chat generation happens on OpenRouter's servers, not this machine
-# -- the Mac mini's RAM only has to hold nomic-embed-text (~274MB) per
-# concurrent request now, not the 8-9GB chat model. Raised to 5 in .env:
-# students queueing behind each other during a busy club session was adding
-# real wait time on top of already-slow generations, and the old RAM
-# ceiling that justified "2" no longer applies to OpenRouter-routed
-# traffic. If MODEL_BACKEND is ever switched back to "local", drop this
-# back down (and match OLLAMA_NUM_PARALLEL) before raising it again.
+# How many AI requests run at once; others wait in the queue.
 QUEUE_CONCURRENCY = int(os.environ.get("QUEUE_CONCURRENCY", "2"))
 QUEUE_MAX_DEPTH = int(os.environ.get("QUEUE_MAX_DEPTH", "20"))
 QUEUE_MIN_WAIT_SECONDS = float(os.environ.get("QUEUE_MIN_WAIT_SECONDS", "10"))

@@ -245,9 +245,11 @@ def build_directory_text(entries: list[dict]) -> str:
 def write_default(entries: list[dict]) -> None:
     """Make `entries` the new default copy on disk (Set as default). Takes
     full effect after a restart: the block-name enum is built at import."""
-    text = build_directory_text(entries)
-    DIRECTORY_PATH.write_text(text, encoding="utf-8")
-    SHA_SIDECAR_PATH.write_text(hashlib.sha256(text.encode("utf-8")).hexdigest() + "\n", encoding="utf-8")
+    data = build_directory_text(entries).encode("utf-8")
+    # Bytes, not write_text: on Windows text mode turns "\n" into "\r\n", and the
+    # saved file would then fail its own checksum at the next startup.
+    DIRECTORY_PATH.write_bytes(data)
+    SHA_SIDECAR_PATH.write_text(hashlib.sha256(data).hexdigest() + "\n", encoding="utf-8")
 
 
 def restore_factory() -> None:

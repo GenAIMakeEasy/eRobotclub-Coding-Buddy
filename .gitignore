@@ -14,5 +14,12 @@ data/levels.json
 data/directory_context.json
 
 # knowledge pack for sharing (private; built by scripts/make_share_pack.py)
+to_provide/
 to_share/
 benchmark/
+
+# unzipped knowledge pack (private -- never commit to this public repo)
+vendor/
+data/skills.json
+CONTEXT.md
+docs/adr/
