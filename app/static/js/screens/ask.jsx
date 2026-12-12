@@ -1,5 +1,8 @@
-function ScreenAsk({ lang, setLang, mode, levels, level, setLevel, onBack, onSubmit }) {
+function ScreenAsk({ lang, setLang, mode, tts, levels, level, setLevel, onBack, onSubmit }) {
   const t = T[lang];
+  const greeting = mode === 'debug' ? t.greetDebug : t.greetBuild;
+  // The start of a conversation: greet once per arrival, again if the language changes.
+  useEffect(() => { if (tts) speak(greeting, { cache: true }); }, [greeting, tts]);
   const [question, setQuestion] = useState('');
   const [photo, setPhoto] = useState(null); // { dataUrl, base64, name, size }
   const fileRef = useRef(null);
@@ -31,6 +34,7 @@ function ScreenAsk({ lang, setLang, mode, levels, level, setLevel, onBack, onSub
       </div>
 
       <div style={{ padding: '22px 16px 0 16px', flex: 1 }}>
+        <BotSays mood="happy" text={greeting} typed style={{ marginBottom: 16 }} />
         <div style={{ fontSize: 24, fontWeight: 300, letterSpacing: -0.6, color: C.ink, lineHeight: 1.25 }}>{t.askQ}</div>
 
         {levels.length > 0 && (

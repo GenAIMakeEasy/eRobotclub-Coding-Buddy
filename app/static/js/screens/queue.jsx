@@ -37,6 +37,7 @@ function ScreenQueue({ lang, setLang, status, position, wait, startedAt }) {
       </div>
 
       <div style={{ padding: '26px 18px 0 18px', flex: 1 }}>
+        <BotSays mood="thinking" text={t.botThinking} style={{ marginBottom: 16 }} />
         <div style={{
           background: C.card, border: `1px solid ${C.hair}`, borderRadius: 20,
           padding: '20px 18px', boxShadow: '0 2px 12px oklch(0.2 0 0 / 0.04)',

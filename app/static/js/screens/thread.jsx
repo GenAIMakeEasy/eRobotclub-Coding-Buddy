@@ -25,7 +25,7 @@
    hint/progress bar; false for ScreenAnswer, where every entry here is
    already-finished history and the actual current content is the
    `complete` answer rendered separately, right after this. */
-function PhaseHistory({ entries, t, activeLast }) {
+function PhaseHistory({ entries, t, activeLast, onAllShown }) {
   return entries.map((e, i) => {
     const isThisPhase = e.role === 'assistant' && e.kind === 'phase' && e.render && e.render.length > 0;
     const isCurrentPhase = activeLast && i === entries.length - 1;
@@ -38,7 +38,15 @@ function PhaseHistory({ entries, t, activeLast }) {
         {e.role === 'student' ? (
           <div style={{ fontSize: 14, color: C.inkMid, lineHeight: 1.45, fontWeight: 400 }}>{e.content}</div>
         ) : (
-          <RichText text={e.content} style={{ fontSize: 16, color: C.ink, lineHeight: 1.45, fontWeight: 450 }} />
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+            {/* Only the turn being worked on moves; earlier faces stay still. */}
+            <BotFace size={44} still={!isCurrentPhase}
+              mood={(e.errors || []).length ? 'disagree' : e.kind === 'ask' ? 'happy' : 'agree'} />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              {(e.errors || []).length > 0 && <div style={{ fontSize: 14, color: C.danger, marginBottom: 4 }}>{t.botDisagree}</div>}
+              <RichText text={e.content} style={{ fontSize: 16, color: C.ink, lineHeight: 1.45, fontWeight: 450 }} />
+            </div>
+          </div>
         )}
         {isThisPhase && (
           <React.Fragment>
@@ -50,7 +58,8 @@ function PhaseHistory({ entries, t, activeLast }) {
               </div>
             ) : null}
             <div style={{ height: 6 }} />
-            <BlockPanel tree={e.render} bg={C.card} />
+            <BlockPanel tree={e.render} bg={C.card} t={t} stepped={isCurrentPhase}
+              onAllShown={isCurrentPhase ? onAllShown : undefined} />
           </React.Fragment>
         )}
       </div>
@@ -63,6 +72,9 @@ function ScreenThread({ lang, setLang, mode, entries, onReply, onAskAnother }) {
   const [reply, setReply] = useState('');
   const last = entries[entries.length - 1];
   const isPhase = last.kind === 'phase';
+  // "Ready for the next phase" waits until every part of this one is on screen.
+  const [shownFor, setShownFor] = useState(null);
+  const allShown = !(last.render && last.render.length) || shownFor === last;
 
   // Speaking (both "ask" and "phase" turns -- never the blocks
   // themselves) happens once, inline, at the moment a turn actually
@@ -119,14 +131,14 @@ function ScreenThread({ lang, setLang, mode, entries, onReply, onAskAnother }) {
       </div>
 
       <div style={{ padding: '16px 16px 0 16px', flex: isPhase ? '0 0 auto' : 1 }}>
-        <PhaseHistory entries={entries} t={t} activeLast={true} />
+        <PhaseHistory entries={entries} t={t} activeLast={true} onAllShown={() => setShownFor(last)} />
       </div>
 
       <TurnErrorNote errors={last.errors} />
       <FallbackNotice text={last.fallbackNotice} />
 
       <div style={{ padding: '10px 16px 22px 16px', marginTop: isPhase ? 0 : 'auto' }}>
-        {isPhase ? (
+        {isPhase && allShown ? (
           <React.Fragment>
             <button onClick={() => send(t.readyNextMessage)} style={{
               width: '100%', padding: '16px', borderRadius: 15, border: 'none',

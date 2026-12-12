@@ -39,6 +39,11 @@ function ScreenAnswer({ lang, setLang, mode, answer, renderTree, errors, latency
         </div>
       )}
 
+      <BotSays
+        mood={hasErrors ? 'disagree' : isDebug ? 'agree' : 'happy'}
+        text={hasErrors ? t.botDisagree : isDebug ? t.botAgree : t.botHappy}
+        style={{ padding: '0 16px 10px 16px' }} />
+
       {isDebug && answer.fault && (
         <div style={{ padding: '0 16px 8px 16px' }}>
           <div style={{ background: C.dangerWash, border: `1px solid ${C.dangerEdge}`, borderRadius: 13, padding: '7px 12px 8px 12px' }}>
@@ -60,7 +65,7 @@ function ScreenAnswer({ lang, setLang, mode, answer, renderTree, errors, latency
 
       <div style={{ padding: '0 16px 4px 16px', fontSize: 12, fontWeight: 700, letterSpacing: 0.9, textTransform: 'uppercase', color: C.inkMid }}>{t.program}</div>
 
-      <BlockPanel tree={renderTree} bg={C.card} />
+      <BlockPanel tree={renderTree} bg={C.card} t={t} stepped />
 
       <div style={{ padding: '8px 16px 18px 16px' }}>
         {answer.note && (

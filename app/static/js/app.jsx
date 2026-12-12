@@ -169,7 +169,9 @@ function App() {
           // student revisiting something from an hour ago got it read
           // aloud again, at real per-character cost, for content that was
           // never actually new.
-          if (tts && b.answer.voice) speak(b.answer.voice);
+          if (tts && b.answer.voice) {
+            speak(hasParts(b.render) ? `${b.answer.voice} ${T[lang].sayFirst}` : b.answer.voice);
+          }
           if (kind === 'ask' || kind === 'phase') {
             setThread(prev => [...prev, {
               role: 'assistant', content, kind, voice: b.answer.voice,
@@ -244,7 +246,7 @@ function App() {
   if (screen === 'entry') {
     screenEl = <ScreenEntry lang={lang} setLang={setLang} mode={mode} setMode={setMode} economy={economy} setEconomy={setEconomy} tts={tts} setTts={setTts} onGo={() => setScreen('ask')} recentThreads={recentThreads} onResume={resumeThread} />;
   } else if (screen === 'ask') {
-    screenEl = <ScreenAsk lang={lang} setLang={setLang} mode={mode} levels={levels} level={level} setLevel={setLevel} onBack={() => setScreen('entry')} onSubmit={submit} />;
+    screenEl = <ScreenAsk lang={lang} setLang={setLang} mode={mode} tts={tts} levels={levels} level={level} setLevel={setLevel} onBack={() => setScreen('entry')} onSubmit={submit} />;
   } else if (screen === 'queue') {
     screenEl = <ScreenQueue lang={lang} setLang={setLang} status={queueState.status} position={queueState.position} wait={queueState.wait} startedAt={queueState.startedAt} />;
   } else if (screen === 'thread' && thread.length) {
@@ -278,7 +280,7 @@ function App() {
   // desktop-preview case this session's testing actually happens in.
   return (
     <div style={{ maxWidth: 640, margin: '0 auto', minHeight: '100vh', minHeight: '100dvh' }}>
-      {screenEl}
+      <VoiceContext.Provider value={tts}>{screenEl}</VoiceContext.Provider>
     </div>
   );
 }

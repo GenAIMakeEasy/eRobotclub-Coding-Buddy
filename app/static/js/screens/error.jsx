@@ -35,6 +35,7 @@ function ScreenError({ lang, setLang, detail, onRetry }) {
         <LangPicker lang={lang} setLang={setLang} />
       </div>
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '0 24px', textAlign: 'center' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}><BotFace mood="disagree" size={76} /></div>
         <div style={{ fontSize: 22, fontWeight: 600, color: C.ink, marginBottom: 8 }}>{t.error}</div>
         <div style={{ fontSize: 14, color: C.inkSoft, lineHeight: 1.5, marginBottom: reason ? 8 : 20 }}>{t.errorHint}</div>
         {reason && (

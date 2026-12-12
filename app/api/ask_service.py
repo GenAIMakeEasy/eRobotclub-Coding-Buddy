@@ -80,6 +80,8 @@ def _log_entry(payload: AskRequest, **extra) -> dict:
         "mode": payload.mode,
         "language": payload.language,
         "question": payload.question,
+        # The level changes what the model is told; None means no level chosen.
+        "level": payload.level,
         **extra,
     }
 

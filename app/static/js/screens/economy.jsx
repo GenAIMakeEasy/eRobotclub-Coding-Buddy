@@ -79,6 +79,8 @@ function ScreenEconomyAnswer({ lang, setLang, economy, onAskAnother, onFollowUp 
         <LangPicker lang={lang} setLang={setLang} />
       </div>
 
+      <BotSays mood="happy" text={t.botAgree} style={{ padding: '6px 16px 0 16px' }} />
+
       <div style={{ padding: '10px 16px 7px 16px' }}>
         <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: 1.1, textTransform: 'uppercase', color: C.inkSoft, marginBottom: 2 }}>{t.summary}</div>
         <div style={{ fontSize: 14.5, lineHeight: 1.42, color: C.ink }}>{economy.message}</div>
@@ -87,7 +89,7 @@ function ScreenEconomyAnswer({ lang, setLang, economy, onAskAnother, onFollowUp 
       <div style={{ padding: '0 16px 8px 16px' }}>
         <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: 1.1, textTransform: 'uppercase', color: C.inkSoft, marginBottom: 6 }}>{t.sampleCode}</div>
         {economy.render && economy.render.length > 0 ? (
-          <BlockPanel tree={economy.render} bg={C.card} />
+          <BlockPanel tree={economy.render} bg={C.card} t={t} stepped />
         ) : (
           <CodeBlock text={economy.code_text} />
         )}

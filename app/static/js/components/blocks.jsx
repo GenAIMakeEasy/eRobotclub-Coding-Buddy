@@ -1,7 +1,6 @@
 /* Hex/Stmt/CBlock are pure renderers of R Block's visual grammar -- no
-   done/next/tap state at all (BlockPanel below just displays the tree;
-   progress is tracked at the phase level instead, via
-   phase_number/phase_total, advanced by "Ready for the next phase"). */
+   done/next/tap state (BlockPanel below decides how much of the tree to
+   show). */
 function Hex({ node, bg }) {
   const c = catOf(node.cat);
   const hex = 'polygon(9px 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 9px 100%, 0 50%)';
@@ -28,7 +27,7 @@ function Hex({ node, bg }) {
 function Stmt({ node }) {
   const c = catOf(node.cat);
   return (
-    <div style={{ position: 'relative' }}>
+    <div className={node.hl ? 'step-new' : undefined} style={{ position: 'relative' }}>
       <div style={{
         background: node.bad ? C.dangerWash : c.fill,
         border: node.bad ? `2px solid ${C.danger}` : 'none',
@@ -78,15 +77,19 @@ function _elifHeaderParts(seg) {
   });
   return [['t', 'else if'], ...rest];
 }
-function CBlock({ node, bg }) {
-  const isIfThen = (n) => !!(n.p && n.p[0] && n.p[0][0] === 'g');
+const _isIfThen = (n) => !!(n.c && n.p && n.p[0] && n.p[0][0] === 'g');
+/* An if and every else-if hanging off it, outermost first. */
+function _ifChain(node) {
   const chain = [node];
   while (true) {
     const last = chain[chain.length - 1];
-    if (last.elseBody && last.elseBody.length === 1 && last.elseBody[0].c && isIfThen(last.elseBody[0])) {
+    if (last.elseBody && last.elseBody.length === 1 && _isIfThen(last.elseBody[0])) {
       chain.push(last.elseBody[0]);
-    } else break;
+    } else return chain;
   }
+}
+function CBlock({ node, bg }) {
+  const chain = _ifChain(node);
   const tailElse = chain[chain.length - 1].elseBody; // a real else, or undefined
   const anyBad = chain.some(seg => seg.bad);
   const c0 = catOf(chain[0].cat);
@@ -109,6 +112,7 @@ function CBlock({ node, bg }) {
           return (
             <React.Fragment key={seg.id}>
               {i > 0 && divider}
+              <div className={seg.hl ? 'step-new' : undefined}>
               <div style={{
                 padding: '5px 9px 6px 9px', borderRadius: 9,
                 display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4, userSelect: 'none',
@@ -120,17 +124,20 @@ function CBlock({ node, bg }) {
               <div style={{ marginLeft: 11, background: bg, padding: '2px 0 2px 4px' }}>
                 <Nodes list={seg.body || []} bg={bg} />
               </div>
+              </div>
             </React.Fragment>
           );
         })}
         {tailElse && (
           <React.Fragment>
             {divider}
+            <div className={chain[chain.length - 1].elseHl ? 'step-new' : undefined}>
             <div style={{ padding: '5px 9px 5px 9px', display: 'flex', alignItems: 'center' }}>
               <span style={{ fontSize: 12.5, fontWeight: 600, color: c0.ink, letterSpacing: -0.1 }}>else</span>
             </div>
             <div style={{ marginLeft: 11, background: bg, padding: '2px 0 2px 4px' }}>
               <Nodes list={tailElse} bg={bg} />
+            </div>
             </div>
           </React.Fragment>
         )}
@@ -152,24 +159,137 @@ function Nodes({ list, bg }) {
   ));
 }
 
-/* A plain, non-interactive display of every top-level section (e.g. a
-   whole Forever{...} structure, or a single statement) — deliberately no
-   tap-to-mark-done state anymore. Progress is tracked at the phase level
-   instead (ScreenThread's own header shows "Phase N of Total", advanced
-   by the "Ready for next phase" button), not per block: tapping
-   individual blocks turned out to be an interaction nobody wanted to
-   actually use, on top of already having been through several rounds of
-   simplification this session (dim-on-done, the vertical progress rail,
-   line-level tracking were each removed in turn before this). */
-function BlockPanel({ tree, bg }) {
+/* ---- Showing a program one part at a time ----------------------------------
+   The AI sends the whole program; the app splits it where a student would
+   pause while building it: each if / else-if / else branch is one part, and
+   plain blocks that sit together are one part. A loop appears together with
+   its first part, so a student is never shown an empty Forever or Repeat. */
+function _planSteps(tree) {
+  const stepOf = {};
+  let total = 0;
+  const walk = (list) => {
+    let plain = false; // still inside a run of plain blocks
+    list.forEach(n => {
+      if (_isIfThen(n)) {
+        const chain = _ifChain(n);
+        chain.forEach(seg => { stepOf[seg.id] = ++total; });
+        const last = chain[chain.length - 1];
+        if (last.elseBody && last.elseBody.length) stepOf[`${last.id}:else`] = ++total;
+        plain = false;
+      } else if (n.c && n.body && n.body.length) {
+        stepOf[n.id] = total + 1;
+        walk(n.body);
+        if (n.elseBody) walk(n.elseBody);
+        plain = false;
+      } else {
+        if (!plain) total += 1;
+        stepOf[n.id] = total;
+        plain = true;
+      }
+    });
+  };
+  walk(tree);
+  return { stepOf, total };
+}
+/* The program as far as part `k`, with part `k` marked for highlighting. */
+function _treeUpTo(list, stepOf, k) {
+  return list.filter(n => stepOf[n.id] <= k).map(n => {
+    if (_isIfThen(n)) {
+      const chain = _ifChain(n);
+      const shown = chain.filter(seg => stepOf[seg.id] <= k);
+      const last = chain[chain.length - 1];
+      const elseStep = stepOf[`${last.id}:else`];
+      const showElse = elseStep <= k;
+      let built;
+      for (let i = shown.length - 1; i >= 0; i--) {
+        built = {
+          ...shown[i],
+          hl: stepOf[shown[i].id] === k,
+          elseBody: built ? [built] : (showElse ? last.elseBody : undefined),
+          elseHl: !built && elseStep === k,
+        };
+      }
+      return built;
+    }
+    if (n.c && n.body && n.body.length) {
+      return { ...n, body: _treeUpTo(n.body, stepOf, k), elseBody: n.elseBody && _treeUpTo(n.elseBody, stepOf, k) };
+    }
+    return { ...n, hl: stepOf[n.id] === k };
+  });
+}
+function _hasBad(list) {
+  return (list || []).some(n => n.bad || _hasBad(n.body) || _hasBad(n.elseBody) || _hasBad(n.conds));
+}
+
+/* The short line read with each part; the blocks themselves are on screen. */
+function _partLine(k, total, t) {
+  if (k === 1) return t.sayFirst;
+  if (k === total) return t.sayLast;
+  return k === 2 ? t.sayThen : t.sayNext;
+}
+/* Whether BlockPanel will reveal this program in parts. */
+function hasParts(tree) {
+  return !!tree && _planSteps(tree).total > 1 && !_hasBad(tree);
+}
+
+/* A plain display of every top-level section (e.g. a whole Forever{...}
+   structure, or a single statement) -- no tap-to-mark-done per block. With
+   `stepped`, the program is revealed one part at a time (see above). A program
+   with faulty blocks is always shown whole, so no fault stays hidden.
+   With "Voice replies" on, each new part gets a short spoken line. Part 1's is
+   added to the reply's own voice line (app.jsx).
+   `onAllShown` fires once the whole program is on screen. */
+function BlockPanel({ tree, bg, t, stepped, onAllShown }) {
+  const [at, setAt] = useState({ tree, k: 1, all: false });
+  const voice = React.useContext(VoiceContext);
+  const boxRef = useRef(null);
+  const { stepOf, total } = _planSteps(tree);
+  const active = !!stepped && total > 1 && !_hasBad(tree);
+  const cur = at.tree === tree ? at : { k: 1, all: false };
+  const k = active ? Math.min(cur.k, total) : total;
+  const done = !active || cur.all || k >= total;
+  const shownTree = active && !cur.all ? _treeUpTo(tree, stepOf, k) : tree;
+
+  // Spoken from the tap itself, so the browser allows the sound.
+  const showNext = () => {
+    setAt({ tree, k: k + 1, all: false });
+    if (voice) speak(_partLine(k + 1, total, t), { cache: true });
+  };
+
+  useEffect(() => { if (done && onAllShown) onAllShown(); }, [done, tree]);
+  // Bring the newly added part into view after "Next part".
+  useEffect(() => {
+    if (!active || cur.all || k < 2 || !boxRef.current) return;
+    const el = boxRef.current.querySelector('.step-new');
+    if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [k]);
+
   return (
-    <div style={{ padding: '2px 14px 2px 14px' }}>
-      {tree.map(section => (
+    <div ref={boxRef} style={{ padding: '2px 14px 2px 14px' }}>
+      {shownTree.map(section => (
         <div key={section.id} style={{ marginBottom: 10 }}>
           {section.c ? <CBlock node={section} bg={bg} /> : <Stmt node={section} />}
         </div>
       ))}
+      {active && !cur.all && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '4px 0 8px 0' }}>
+          <span style={{ fontSize: 12.5, fontWeight: 700, color: C.inkSoft, flex: 1 }} aria-live="polite">
+            {t.partLabel.replace('{n}', k).replace('{total}', total)}
+          </span>
+          {k < total && (
+            <React.Fragment>
+              <button onClick={() => setAt({ tree, k, all: true })} style={{
+                border: 'none', background: 'none', color: C.inkSoft, fontSize: 13, fontFamily: 'inherit',
+                textDecoration: 'underline', cursor: 'pointer',
+              }}>{t.showAll}</button>
+              <button onClick={showNext} style={{
+                padding: '10px 18px', borderRadius: 11, border: 'none', background: C.accent, color: '#fff',
+                fontSize: 14.5, fontWeight: 650, fontFamily: 'inherit', cursor: 'pointer',
+              }}>{t.nextPart} →</button>
+            </React.Fragment>
+          )}
+        </div>
+      )}
     </div>
   );
 }
-

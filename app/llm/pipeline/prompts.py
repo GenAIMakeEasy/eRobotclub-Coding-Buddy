@@ -187,6 +187,28 @@ _BLOCK_STRUCTURE_NOTE = (
 )
 
 
+# The assistant coaches, and the app paces the program: it reveals the blocks one
+# part at a time (static/js/components/blocks.jsx). Added last, so it wins over
+# any rule above about splitting a program into phases.
+_COACH_NOTES = {
+    "build": (
+        "\n\nYou are a coach. The app shows your program to the student one part at a time, "
+        "so this overrides any rule above about splitting it into phases.\n"
+        "- If the goal is unclear, ask one short question first.\n"
+        "- Once the goal is clear, give the whole working program in one reply with kind \"complete\".\n"
+        "- List the blocks in the order a student would build them. No empty Forever, Repeat or if then.\n"
+        "- Keep the explanation short and in point form, and end with one thing for the student to "
+        "try or observe."
+    ),
+    "debug": (
+        "\n\nYou are a coach. Help the student learn from the fix.\n"
+        "- Name the fault in one point and why it happens. Do not make the student guess.\n"
+        "- Show only the blocks that need changing, not the whole program.\n"
+        "- End with one thing for the student to try or observe."
+    ),
+}
+
+
 def _level_blocks_note(allowed: list[str]) -> str:
     """The prompt note for a level that limits the blocks. Variables and
     functions are each handled by whether that tab's blocks are allowed:
@@ -262,7 +284,7 @@ def _system_prompt(
         # A level's own admin-chosen entries (app/levels/store.py), when it
         # has any; otherwise the usual keyword-routed tabs.
         directory_context=directory_context if directory_context else context_for(routing_text),
-    ) + _MESSAGE_STYLE_NOTE + _BLOCK_STRUCTURE_NOTE
+    ) + _MESSAGE_STYLE_NOTE + _BLOCK_STRUCTURE_NOTE + _COACH_NOTES[mode]
 
 
 def summarize_blocks(blocks: list[ProgramBlock]) -> str:

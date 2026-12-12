@@ -25,16 +25,22 @@ function usePersisted(key, initial) {
    the browser's autoplay policy blocking a non-gesture-triggered play())
    fails SILENTLY -- the question's text is already on screen regardless,
    so losing the audio is a degradation, never a broken turn. */
+const VoiceContext = React.createContext(false); // the "Voice replies" switch
 let _ttsAudio = null;
-function speak(text) {
+let _ttsLatest = 0;          // only the newest request may play, however late an older one arrives
+const _ttsCache = new Map(); // fixed lines (the greeting) are synthesised, and billed, once per visit
+function speak(text, { cache = false } = {}) {
   if (_ttsAudio) { _ttsAudio.pause(); _ttsAudio = null; }
-  fetch('/tts', {
+  const mine = ++_ttsLatest;
+  const fetched = _ttsCache.has(text) ? Promise.resolve(_ttsCache.get(text)) : fetch('/tts', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ text }),
-  })
-    .then(res => (res.ok ? res.blob() : null))
+  }).then(res => (res.ok ? res.blob() : null));
+  fetched
     .then(blob => {
       if (!blob) return;
+      if (cache) _ttsCache.set(text, blob);
+      if (mine !== _ttsLatest) return;
       const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
       _ttsAudio = audio;
