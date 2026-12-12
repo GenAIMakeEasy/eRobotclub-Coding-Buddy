@@ -13,7 +13,7 @@ The app answers with real R Block blocks and a short explanation.
 
 <table>
 <tr>
-<td width="50%">
+<td width="50%" valign="top">
 
 <img src="docs/screenshots/01-entry.png" width="420" alt="Start screen with Build, Debug, Economy mode, Voice replies and language choice">
 
@@ -21,7 +21,7 @@ The app answers with real R Block blocks and a short explanation.
 replies if you want them. Choose English, Bahasa Malaysia or 中文.
 
 </td>
-<td width="50%">
+<td width="50%" valign="top">
 
 <img src="docs/screenshots/02-program-part-1.png" width="420" alt="Part 1 of 15: variable and function blocks, highlighted in yellow">
 
@@ -31,7 +31,7 @@ starts with a few blocks, marked in yellow.
 </td>
 </tr>
 <tr>
-<td width="50%">
+<td width="50%" valign="top">
 
 <img src="docs/screenshots/03-program-part-2.png" width="420" alt="Part 2 of 15: the forward move is added and highlighted">
 
@@ -39,7 +39,7 @@ starts with a few blocks, marked in yellow.
 Earlier blocks stay on screen.
 
 </td>
-<td width="50%">
+<td width="50%" valign="top">
 
 <img src="docs/screenshots/04-program-main-loop.png" width="420" alt="The end of the program: else if checks on the IR sensors, each calling a function">
 
