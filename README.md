@@ -1,103 +1,76 @@
 # R Block Coding Buddy
 
-A self-hosted AI helper for a robotics club, built for students writing
-[ROBOTIS R+](https://www.robotis.com/) **R Block** visual-programming code for
-Ollo robots. It runs on a single machine (a Mac mini in this deployment), and
-is reachable both on the school wifi and, via a Cloudflare Tunnel, from
-anywhere.
+An AI helper for a robotics club. Students use it to write
+[ROBOTIS R+](https://www.robotis.com/) **R Block** programs for Ollo robots.
+You run it on one computer (ours is a Mac mini). Students open it on the school
+wifi, or from anywhere through a Cloudflare Tunnel.
 
-Students pick **Build** ("write me a program") or **Debug** ("mine doesn't
-work"), describe what they need in plain English (optionally with a photo of
-the course or their robot), and the assistant replies with real R Block
-blocks — correct block names, correct nesting, correct wiring — plus a short
-plain-English explanation.
+A student picks **Build** ("write me a program") or **Debug** ("mine doesn't
+work") and says what they need. They can add a photo of the course or robot.
+The app answers with real R Block blocks and a short explanation.
 
-## How it behaves
-
-**Build mode** walks a student through a program in phases rather than
-dumping the whole thing at once. A typical Build conversation looks like:
+## How it works
 
 <table>
 <tr>
 <td width="50%">
 
-<img src="docs/screenshots/01-entry.png" width="420" alt="Entry screen: Build vs Debug, Economy mode, Voice replies, language picker">
+<img src="docs/screenshots/01-entry.png" width="420" alt="Start screen with Build, Debug, Economy mode, Voice replies and language choice">
 
-Student opens the app and picks **Build** or **Debug**, with Economy mode,
-Voice replies, and a language switch (English / Bahasa Malaysia / 中文)
-right there on the entry screen.
+**1. Start.** Pick **Build** or **Debug**. Turn on Economy mode or Voice
+replies if you want them. Choose English, Bahasa Malaysia or 中文.
 
 </td>
 <td width="50%">
 
-<img src="docs/screenshots/02-build-ask.png" width="420" alt="Build ask screen: describe the task, optionally attach a photo">
+<img src="docs/screenshots/02-program-part-1.png" width="420" alt="Part 1 of 16: a variable block and a function block, highlighted in yellow">
 
-For Build, the student describes the task in plain English (here: a
-line-tracing program that stops at the 5th junction), optionally attaching
-a photo of the course or robot. Block names stay in English on purpose —
-that's what R+ itself shows.
+**2. First part.** The robot face and a short summary appear. The program
+starts with a few blocks, marked in yellow.
 
 </td>
 </tr>
 <tr>
 <td width="50%">
 
-<img src="docs/screenshots/03-build-phase2-plan.png" width="420" alt="Build phase 2: earlier phase's variable blocks stay visible, new phase message is numbered">
+<img src="docs/screenshots/03-program-part-2.png" width="420" alt="Part 2 of 16: the forward move is added and highlighted">
 
-The build proceeds phase by phase. Earlier phases' blocks (here, the
-Phase 1 variables) stay visible as the conversation continues — nothing
-gets overwritten. New instructions come back numbered and broken into
-short lines, not a wall of text.
+**3. Next part.** Tap **Next part** to add more. Here it is the forward move.
+Earlier blocks stay on screen.
 
 </td>
 <td width="50%">
 
-<img src="docs/screenshots/04-build-mainloop.png" width="420" alt="Build final phase: the main Forever loop with the sensor if/else-if decision chain">
+<img src="docs/screenshots/04-program-part-4.png" width="420" alt="Part 4 of 16: two motor blocks for turning right are highlighted">
 
-The final phase assembles the main decision loop: a `Forever` block with
-the sensor-reading `if` / `else if` chain that calls the movement
-functions built in the previous phase.
+**4. Keep going.** Each tap shows what to add now. Here it is two motor blocks
+for the right turn. Tap **Show all** to see the whole program.
 
 </td>
 </tr>
 </table>
 
-1. The student describes the task, e.g. *"Guide me on line tracing program,
-   need stop and end program at junction count 5."*
-2. The assistant asks any clarifying questions it needs, then starts
-   building — e.g. Phase 1 sets up the variables (`IR_value`, `junction_count`),
-   Phase 2 builds the individual movement functions (`forward`, `turn_left`,
-   `turn_right`, ...), and the final phase assembles the main decision loop
-   (the `Forever` block with the `if`/`else if` chain that reads sensors and
-   calls those functions).
-3. Every earlier phase's blocks stay visible as the conversation scrolls —
-   nothing gets overwritten — so a student (or their coach) can always see
-   the whole program built up so far, not just the latest step.
-4. The student replies "I'm ready for the next phase" (or asks for changes)
-   to move on.
+**Build** gives a whole program, shown one part at a time so students can copy
+it into R+ step by step. If the goal is not clear, the app asks first.
 
-**Debug mode** takes a description (and optionally a photo) of what's going
-wrong, asks at most one clarifying question, then diagnoses the issue and
-explains the fix.
+**Debug** takes a description of the problem, and a photo if you have one. It
+asks one question at most, then explains the fix.
 
-Other behavior worth knowing:
+Also in the app:
 
-- **Economy mode** answers instantly from a small pre-written skills library
-  instead of waiting on the AI model — useful when many students are asking
-  at once, or the AI backend is slow/unavailable. A student can still ask a
-  follow-up to have the AI adjust the sample.
-- **Voice replies** reads the assistant's questions/messages aloud (not the
-  block names or code) using ElevenLabs text-to-speech, with a short spoken
-  line kept separate from the fuller on-screen explanation.
-- **Multi-language UI**: English, Bahasa Malaysia, and 中文. Block names
-  always stay in English, matching what R+ actually shows on screen.
-- **Answers are validated, not just generated**: every AI response is
-  checked against the real R Block catalog and structural rules (block
-  nesting, condition counts, etc.) before being shown, with automatic
-  retries when the model returns something structurally broken.
-- **A password-gated admin panel** (`/admin.html`) lets a coach switch the AI
-  model, edit the system prompts, manage the skills library, and
-  view recent error logs — all without touching code or restarting by hand.
+- **Robot face.** It greets the student and shows when it is thinking, happy,
+  or has found a problem.
+- **Voice replies.** Reads short messages aloud, such as "Then we add this."
+  It does not read out the blocks. Needs an ElevenLabs key.
+- **Economy mode.** Gives a ready-made sample right away, without waiting for
+  the AI. Handy when many students ask at once. Students can then ask for
+  changes.
+- **Three languages.** English, Bahasa Malaysia and 中文. Block names stay in
+  English because R+ shows them that way.
+- **Block check.** Every answer is checked against the real R Block list and
+  nesting rules. If it is broken, the app asks the AI again.
+- **Admin page** (`/admin.html`, password needed). Change the AI model, edit
+  prompts, manage skills and view error logs.
 
 ## Student levels and block references
 
@@ -116,11 +89,10 @@ to default" and "Reset factory" manage the default copy
 
 ## Knowledge pack (get it from HQ)
 
-What the app knows about R Block — the block catalogue, the prompt text, the
-skill library and the student levels — is **not in the public code**. It is
-shared privately as a *knowledge pack*: a folder named `to_provide/`. Without
-the pack the app does not start (there is no block catalogue to check answers
-against).
+The block list, prompts, skills and student levels are **not in the public
+code**. HQ shares them privately as a *knowledge pack*, a folder named
+`to_provide/`. The app will not start without it, because it needs the block
+list to check answers.
 
 **Ask for the `to_provide` folder**, then copy its `vendor` and `data` folders
 into the repo root:
@@ -172,7 +144,7 @@ You only need these steps for development: the double-click launchers under
 "Run it" do the environment setup themselves. On Windows, type `python` instead
 of `python3`.
 
-Create a `.env` file in the repo root (never commit this file — it's already
+Create a `.env` file in the repo root (never commit this file; it is already
 in `.gitignore`):
 
 Put comments on their **own line**. Text after a value on the same line becomes
