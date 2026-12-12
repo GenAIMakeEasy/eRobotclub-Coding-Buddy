@@ -23,7 +23,7 @@ replies if you want them. Choose English, Bahasa Malaysia or 中文.
 </td>
 <td width="50%">
 
-<img src="docs/screenshots/02-program-part-1.png" width="420" alt="Part 1 of 16: a variable block and a function block, highlighted in yellow">
+<img src="docs/screenshots/02-program-part-1.png" width="420" alt="Part 1 of 15: variable and function blocks, highlighted in yellow">
 
 **2. First part.** The robot face and a short summary appear. The program
 starts with a few blocks, marked in yellow.
@@ -33,7 +33,7 @@ starts with a few blocks, marked in yellow.
 <tr>
 <td width="50%">
 
-<img src="docs/screenshots/03-program-part-2.png" width="420" alt="Part 2 of 16: the forward move is added and highlighted">
+<img src="docs/screenshots/03-program-part-2.png" width="420" alt="Part 2 of 15: the forward move is added and highlighted">
 
 **3. Next part.** Tap **Next part** to add more. Here it is the forward move.
 Earlier blocks stay on screen.
@@ -41,10 +41,10 @@ Earlier blocks stay on screen.
 </td>
 <td width="50%">
 
-<img src="docs/screenshots/04-program-part-4.png" width="420" alt="Part 4 of 16: two motor blocks for turning right are highlighted">
+<img src="docs/screenshots/04-program-main-loop.png" width="420" alt="The end of the program: else if checks on the IR sensors, each calling a function">
 
-**4. Keep going.** Each tap shows what to add now. Here it is two motor blocks
-for the right turn. Tap **Show all** to see the whole program.
+**4. Full program.** Keep tapping, or tap **Show all**. This is the end of it:
+the robot checks its IR sensors and calls the matching move.
 
 </td>
 </tr>
